@@ -314,7 +314,7 @@ This is the shared reference for the repository clients and the released Echo pa
 | `repetition_penalty` | Not set | Not set | `1` | Not set | Not set (text) |
 | `seed` | Not set | Not set | Not set | Not set | `42` (speech) |
 | Thinking | `enable_thinking=False` | `enable_thinking=False` | `enable_thinking=False` | Empty `<think>` block prefilled | Empty `<think>` block prefilled |
-| Text output budget | `max_tokens=1024` | `max_tokens=max(512, 3 * len(text))` | `max_tokens=131072` | `max_new_tokens=2000` per window | `max_new_tokens=1024` |
+| Text output budget | `max_tokens=4096` | `max_tokens=max(512, 3 * len(text))` | `max_tokens=131072` | `max_new_tokens=2000` per window | `max_new_tokens=1024` |
 | Text stop conditions | Not set | Not set | `stop_token_ids=[248044, 248046]`; `ignore_eos=False` | Tokenizer EOS / `<\|im_end\|>` | Tokenizer EOS / `<\|im_end\|>` |
 | Output streaming | No | No | `stream=True` | Sequential window results | Speech `stream=False` |
 | `serve_vllm.sh` context (input + output) | 2B / 9B: `32768`; no 35B preset | `32768` | 2B / 9B v1.1: `262144` | — | — |
