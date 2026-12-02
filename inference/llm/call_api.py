@@ -221,7 +221,7 @@ def call_completion(
     api_base: str,
     model: str,
     prompt: str,
-    max_tokens: int = 1024,
+    max_tokens: int = 4096,
     temperature: float = 0.0,
     stream: bool = False,
 ):
@@ -448,7 +448,7 @@ def main():
     ap.add_argument("--glossary", "-g", default="", help="Glossary pairs, e.g. 'term1:target1, term2:target2'")
     ap.add_argument("--api-base", default=DEFAULT_API_BASE, help=f"API Base URL (default: {DEFAULT_API_BASE})")
     ap.add_argument("--image", "--img", default=None, help="Path or URL to an image for multimodal image translation")
-    ap.add_argument("--max-tokens", type=int, default=1024, help="Max tokens to generate (default: 1024)")
+    ap.add_argument("--max-tokens", type=int, default=4096, help="Max tokens to generate (default: 4096)")
     ap.add_argument("--temperature", type=float, default=0.0, help="Sampling temperature (default: 0.0 for greedy decoding)")
     ap.add_argument("--stream", action="store_true", help="Stream translation tokens (SSE)")
     ap.add_argument(
