@@ -72,7 +72,7 @@
   function restorePlaceholders(text, placeholders) {
     let result = text;
     for (const [key, original] of Object.entries(placeholders)) {
-      result = result.replaceAll(key, original);
+      result = result.replaceAll(key, () => original);
     }
     return result;
   }

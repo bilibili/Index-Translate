@@ -73,7 +73,7 @@ function loadContent(opts = {}) {
   const documentStub = {
     addEventListener() {},
     createElement: () => makeElement(),
-    createTextNode: () => ({}),
+    createTextNode: (text) => ({ textContent: text }),
     querySelectorAll: () => [],
     body: {},
     createTreeWalker:
@@ -98,7 +98,10 @@ function loadContent(opts = {}) {
           throw new Error("Extension context invalidated");
         }
         calls.batches.push(message.texts);
-        if (cb) cb({ ok: true, translations: message.texts.map((t) => `T:${t}`) });
+        const translations = opts.translateTexts
+          ? opts.translateTexts(message.texts)
+          : message.texts.map((t) => `T:${t}`);
+        if (cb) cb({ ok: true, translations });
         return undefined;
       },
     },
@@ -176,3 +179,97 @@ test("TRANSLATE_PAGE：进度上报同步抛错不中断翻译，结果照常返
   assert.equal(calls.batches.length, 1);
   assert.deepEqual(Array.from(calls.batches[0]), ["Hello world"]);
 });
+
+// Drive the complete message handler, including placeholder extraction and DOM
+// insertion. Each inline node can be replaced by a text node in the cloned block.
+async function translateInlineBlock(parts, { displayMode = "bilingual", repeatCode = false } = {}) {
+  const element = makeElement();
+  const inserted = [];
+  element.insertAdjacentElement = (position, node) => {
+    assert.equal(position, "afterend");
+    inserted.push(node);
+  };
+  element.appendChild = (node) => inserted.push(node);
+  element.cloneNode = () => {
+    const nodes = parts.map((part) => typeof part === "string" ? { textContent: part } : { ...part });
+    for (const node of nodes) {
+      node.querySelector = () => null;
+      node.getAttribute = (name) => name === "data-tex" && node.math ? node.textContent : null;
+      node.replaceWith = (replacement) => {
+        nodes[nodes.indexOf(node)] = replacement;
+      };
+    }
+    return {
+      get innerText() { return nodes.map((node) => node.textContent).join(""); },
+      querySelectorAll: (selector) => nodes.filter((node) => selector === "code, kbd"
+        ? node.tagName === "CODE" || node.tagName === "KBD"
+        : node.math),
+    };
+  };
+
+  let yielded = false;
+  const { listener, calls } = loadContent({
+    sync: { displayMode },
+    createTreeWalker: () => ({
+      nextNode: () => {
+        if (yielded) return null;
+        yielded = true;
+        return element;
+      },
+    }),
+    translateTexts: (texts) => texts.map((text) => `Translated: ${text}${repeatCode ? " Again: %%CODE_1%%." : ""}`),
+  });
+  let response;
+  assert.equal(listener({ type: "TRANSLATE_PAGE" }, {}, (value) => { response = value; }), true);
+  assert.ok(await waitFor(() => response !== undefined), "the public handler should reply");
+  assert.equal(response.ok, true);
+  assert.equal(response.translated, 1);
+  assert.equal(element.dataset.llmTranslated, "1");
+  const translation = inserted.find((node) => node.className === "llm-translation"
+    || node.className === "llm-translation-text");
+  assert.ok(translation, "the translated text should be inserted");
+  assert.equal(calls.batches.length, 1);
+  return { text: translation.textContent, request: Array.from(calls.batches[0]) };
+}
+
+for (const replacement of ["$&", "$`", "$'", "$$"]) {
+  test(`TRANSLATE_PAGE preserves literal ${JSON.stringify(replacement)} in inline code`, async () => {
+    const code = `text.replace(/x/g, "${replacement}")`;
+    const result = await translateInlineBlock([
+      "Read ", { tagName: "CODE", textContent: code },
+      " with ", { tagName: "SPAN", math: true, textContent: "x + y = z" }, ".",
+    ]);
+    assert.deepEqual(result.request, ["Read %%CODE_1%% with %%MATH_0%%."]);
+    assert.equal(result.text, `Translated: Read ${code} with x + y = z.`);
+  });
+}
+
+test("TRANSLATE_PAGE restores multiple code, keyboard and formula placeholders independently", async () => {
+  const code = 'text.replace(/x/g, "$&")';
+  const result = await translateInlineBlock([
+    "Read ", { tagName: "CODE", textContent: code },
+    " then ", { tagName: "KBD", textContent: "$$" },
+    " with ", { tagName: "SPAN", math: true, textContent: "\\sum_{i=1}^n i" }, ".",
+  ]);
+  assert.deepEqual(result.request, ["Read %%CODE_1%% then %%CODE_2%% with %%MATH_0%%."]);
+  assert.equal(result.text, `Translated: Read ${code} then $$ with \\sum_{i=1}^n i.`);
+});
+
+test("TRANSLATE_PAGE restores every occurrence of a code placeholder literally", async () => {
+  const code = 'text.replace(/x/g, "$&")';
+  const result = await translateInlineBlock([
+    "Read ", { tagName: "CODE", textContent: code },
+    " with ", { tagName: "SPAN", math: true, textContent: "x + y = z" }, ".",
+  ], { repeatCode: true });
+  assert.equal(result.text, `Translated: Read ${code} with x + y = z. Again: ${code}.`);
+});
+
+for (const displayMode of ["bilingual", "replace"]) {
+  test(`TRANSLATE_PAGE preserves ordinary code and formulas in ${displayMode} mode`, async () => {
+    const result = await translateInlineBlock([
+      "Read ", { tagName: "CODE", textContent: 'console.log("world")' },
+      " with ", { tagName: "SPAN", math: true, textContent: "\\frac{1}{2}x + y" }, ".",
+    ], { displayMode });
+    assert.equal(result.text, 'Translated: Read console.log("world") with \\frac{1}{2}x + y.');
+  });
+}
