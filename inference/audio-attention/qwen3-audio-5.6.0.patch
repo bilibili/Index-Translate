@@ -1,0 +1,77 @@
+--- a/transformers/models/qwen3_omni_moe/modeling_qwen3_omni_moe.py
++++ b/transformers/models/qwen3_omni_moe/modeling_qwen3_omni_moe.py
+@@ -535,31 +535,58 @@
+         value_states = self.v_proj(hidden_states).reshape(seq_length, self.num_heads, -1)
+
+         query_states = query_states.transpose(0, 1).unsqueeze(0)
+         key_states = key_states.transpose(0, 1).unsqueeze(0)
+         value_states = value_states.transpose(0, 1).unsqueeze(0)
+-        max_seqlen = (cu_seqlens[1:] - cu_seqlens[:-1]).max()
+
+         attention_interface: Callable = ALL_ATTENTION_FUNCTIONS.get_interface(
+             self.config._attn_implementation, eager_attention_forward
+         )
+
+-        attn_output, _ = attention_interface(
+-            self,
+-            query_states,
+-            key_states,
+-            value_states,
+-            attention_mask=attention_mask,
+-            dropout=0.0 if not self.training else self.attention_dropout,
+-            scaling=self.scaling,
+-            cu_seq_lens_q=cu_seqlens,  # pass cu seq lens for FA2
+-            cu_seq_lens_k=cu_seqlens,
+-            max_length_q=max_seqlen,
+-            max_length_k=max_seqlen,
+-            is_causal=False,
+-            **kwargs,
+-        )
++        if self.config._attn_implementation in ("sdpa", "eager") and cu_seqlens.numel() > 2:
++            # These backends ignore cu_seq_lens_q/k. Enforce the same boundaries
++            # as varlen FlashAttention without allocating a dense T x T mask.
++            lengths = (cu_seqlens[1:] - cu_seqlens[:-1]).tolist()
++            parts = [t.split(lengths, dim=2) for t in (query_states, key_states, value_states)]
++            outputs = []
++            offset = 0
++            for q, k, v in zip(*parts):
++                end = offset + q.size(2)
++                mask = attention_mask
++                if mask is not None:
++                    if mask.size(-1) != 1:
++                        mask = mask[..., offset:end]
++                    if mask.ndim >= 2 and mask.size(-2) != 1:
++                        mask = mask[..., offset:end, :]
++                output, _ = attention_interface(
++                    self, q, k, v,
++                    attention_mask=mask,
++                    dropout=0.0 if not self.training else self.attention_dropout,
++                    scaling=self.scaling,
++                    is_causal=False,
++                    **kwargs,
++                )
++                outputs.append(output)
++                offset = end
++            attn_output = torch.cat(outputs, dim=1)
++        else:
++            max_seqlen = (cu_seqlens[1:] - cu_seqlens[:-1]).max()
++            attn_output, _ = attention_interface(
++                self,
++                query_states,
++                key_states,
++                value_states,
++                attention_mask=attention_mask,
++                dropout=0.0 if not self.training else self.attention_dropout,
++                scaling=self.scaling,
++                cu_seq_lens_q=cu_seqlens,
++                cu_seq_lens_k=cu_seqlens,
++                max_length_q=max_seqlen,
++                max_length_k=max_seqlen,
++                is_causal=False,
++                **kwargs,
++            )
+
+         attn_output = attn_output.reshape(seq_length, -1).contiguous()
+         attn_output = self.out_proj(attn_output)
+
+         return attn_output
