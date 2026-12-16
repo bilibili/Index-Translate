@@ -238,3 +238,83 @@ test("DNR：解析不出扩展自身源时不注册无条件规则", async () =>
   await flush();
   assert.equal(log.updateDynamicRules.length, 1, "不应再退化成无条件规则");
 });
+
+// Remove only the final string's closing quote and the array's closing bracket.
+// These are existing partial string-array inputs, not a new response format.
+function truncatedStrings(complete, unfinished) {
+  return JSON.stringify([...complete, unfinished]).slice(0, -2);
+}
+
+test("parseTranslations：末项中的逗号不丢失前面的完整译文", () => {
+  const { sandbox } = loadBackground();
+  const content = truncatedStrings(["你好", "世界"], "unfinished, part");
+  assert.deepEqual(Array.from(sandbox.parseTranslations(content, 3, true)), ["你好", "世界", ""]);
+});
+
+test("parseTranslations：未闭合字符串中的转义引号和逗号不改变数组边界", () => {
+  const { sandbox } = loadBackground();
+  const content = truncatedStrings(["first", "second"], 'unfinished "quoted", part');
+  assert.deepEqual(Array.from(sandbox.parseTranslations(content, 3, true)), ["first", "second", ""]);
+});
+
+test("parseTranslations：未闭合字符串中的反斜杠和逗号不丢失完整项", () => {
+  const { sandbox } = loadBackground();
+  const content = truncatedStrings(["first \\ path", "second"], "unfinished \\\\server\\share, part");
+  assert.deepEqual(Array.from(sandbox.parseTranslations(content, 3, true)), ["first \\ path", "second", ""]);
+});
+
+test("parseTranslations：完整前项里的逗号和方括号保持原文", () => {
+  const { sandbox } = loadBackground();
+  const content = truncatedStrings(["first, [complete]", "second, complete"], "unfinished, part");
+  assert.deepEqual(Array.from(sandbox.parseTranslations(content, 3, true)), [
+    "first, [complete]",
+    "second, complete",
+    "",
+  ]);
+});
+
+test("parseTranslations：完整数组里的逗号、引号和反斜杠不受恢复逻辑影响", () => {
+  const { sandbox } = loadBackground();
+  const values = ['first, "quoted"', "second \\ path"];
+  assert.deepEqual(Array.from(sandbox.parseTranslations(JSON.stringify(values), 2, true)), values);
+});
+
+test("parseTranslations：仅有一个完整前项时只补空的末项", () => {
+  const { sandbox } = loadBackground();
+  const content = truncatedStrings(["kept"], "unfinished, text");
+  assert.deepEqual(Array.from(sandbox.parseTranslations(content, 2, true)), ["kept", ""]);
+});
+
+test("parseTranslations：没有完整前项时保留原来的末次纯文本降级", () => {
+  const { sandbox } = loadBackground();
+  const content = truncatedStrings([], "unfinished, text");
+  assert.deepEqual(Array.from(sandbox.parseTranslations(content, 1, true)), [content]);
+});
+
+test("parseTranslations：含逗号的截断输入在非末次尝试仍然抛错", () => {
+  const { sandbox } = loadBackground();
+  const content = truncatedStrings(["first"], "unfinished, text");
+  assert.throws(() => sandbox.parseTranslations(content, 2, false), /无法解析/);
+});
+
+test("parseTranslations：普通含逗号文本保持末次降级和长度补齐", () => {
+  const { sandbox } = loadBackground();
+  assert.deepEqual(Array.from(sandbox.parseTranslations("plain text, with comma", 2, true)), [
+    "plain text, with comma",
+    "",
+  ]);
+});
+
+test("translateBatch：末次截断响应保留完整译文且前两次仍重试", async () => {
+  const { sandbox } = loadBackground();
+  const content = truncatedStrings(["你好", "世界"], "unfinished, part");
+  let attempts = 0;
+  // Override the VM's existing fetch mock; no server or model is contacted.
+  sandbox.fetch = async () => {
+    attempts += 1;
+    return okResponse(content);
+  };
+  const translations = await sandbox.translateBatch(["Hello", "World", "Last"], SETTINGS);
+  assert.equal(attempts, 3);
+  assert.deepEqual(Array.from(translations), ["你好", "世界", ""]);
+});
