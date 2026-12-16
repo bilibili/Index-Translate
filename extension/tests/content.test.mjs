@@ -64,18 +64,19 @@ async function waitFor(predicate, timeoutMs = 1000) {
 // sendMessage 决定进度上报是否失败。
 function loadContent(opts = {}) {
   const calls = { progress: 0, batches: [] };
+  const documentListeners = new Map();
   let listener = null;
   const win = {
     addEventListener() {},
-    getSelection: () => null,
+    getSelection: opts.getSelection || (() => null),
     getComputedStyle: () => ({ display: "block", visibility: "visible" }),
   };
   const documentStub = {
-    addEventListener() {},
-    createElement: () => makeElement(),
+    addEventListener: (type, handler) => documentListeners.set(type, handler),
+    createElement: opts.createElement || (() => makeElement()),
     createTextNode: (text) => ({ textContent: text }),
     querySelectorAll: () => [],
-    body: {},
+    body: opts.body || {},
     createTreeWalker:
       opts.createTreeWalker ||
       (() => {
@@ -98,6 +99,7 @@ function loadContent(opts = {}) {
           throw new Error("Extension context invalidated");
         }
         calls.batches.push(message.texts);
+        if (opts.onBatch) return opts.onBatch(message, cb);
         const translations = opts.translateTexts
           ? opts.translateTexts(message.texts)
           : message.texts.map((t) => `T:${t}`);
@@ -129,7 +131,60 @@ function loadContent(opts = {}) {
   };
   vm.createContext(sandbox);
   vm.runInContext(contentSource(), sandbox, { filename: CONTENT_FILE });
-  return { listener, calls, sandbox };
+  return { listener, calls, sandbox, documentListeners };
+}
+
+// Exercise the original mouse/trigger handlers with independently controlled
+// responses. The existing page fixtures and all of their defaults stay intact.
+async function loadSelectionContent() {
+  const ui = [];
+  const pending = [];
+  let selection = null;
+  const loaded = loadContent({
+    sync: { workMode: "selection", autoTranslate: false },
+    getSelection: () => selection,
+    body: { append: (...elements) => ui.push(...elements) },
+    createElement: () => {
+      const element = makeElement();
+      element.style = { display: "none" };
+      element.offsetWidth = 120;
+      element.offsetHeight = 40;
+      element.events = new Map();
+      element.addEventListener = (type, handler) => element.events.set(type, handler);
+      return element;
+    },
+    onBatch: (message, respond) => {
+      pending.push({ texts: Array.from(message.texts), respond });
+    },
+  });
+  loaded.sandbox.window.innerWidth = 800;
+  loaded.sandbox.window.innerHeight = 600;
+  // Let the original storage.sync initialization enable selection mode.
+  await Promise.resolve();
+
+  return {
+    ...loaded,
+    get bubble() { return ui[1]; },
+    async request(text) {
+      selection = {
+        toString: () => text,
+        isCollapsed: false,
+        getRangeAt: () => ({
+          getBoundingClientRect: () => ({ left: 20, top: 20, right: 100, bottom: 40 }),
+        }),
+      };
+      const event = { target: { closest: () => null } };
+      loaded.documentListeners.get("mousedown")(event);
+      loaded.documentListeners.get("mouseup")(event);
+      // The original mouseup handler reads the selection on its next turn.
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      assert.equal(ui.length, 2, "the original selection UI should be created once");
+      assert.equal(ui[0].style.display, "block");
+      const completion = ui[0].events.get("click")();
+      assert.deepEqual(pending.at(-1).texts, [text]);
+      return { ...pending.at(-1), completion };
+    },
+  };
 }
 
 test("TRANSLATE_PAGE：translatePage 抛错时也必须回包错误", async () => {
@@ -273,3 +328,57 @@ for (const displayMode of ["bilingual", "replace"]) {
     assert.equal(result.text, 'Translated: Read console.log("world") with \\frac{1}{2}x + y.');
   });
 }
+
+for (const [name, oldResponse] of [
+  ["success", { ok: true, translations: ["translated first selection"] }],
+  ["error", { ok: false, error: "first selection failed" }],
+]) {
+  test(`selection: late ${name} cannot replace the newer selection result`, async () => {
+    const content = await loadSelectionContent();
+    const first = await content.request("First selected text");
+    const second = await content.request("Second selected text");
+    second.respond({ ok: true, translations: ["translated second selection"] });
+    await second.completion;
+    assert.equal(content.bubble.textContent, "translated second selection");
+
+    first.respond(oldResponse);
+    await first.completion;
+    assert.equal(content.bubble.textContent, "translated second selection");
+    assert.equal(content.bubble.className, "llm-select-bubble");
+  });
+}
+
+test("selection: an older response cannot replace the newer request's loading state", async () => {
+  const content = await loadSelectionContent();
+  const first = await content.request("First selected text");
+  const second = await content.request("Second selected text");
+  first.respond({ ok: true, translations: ["translated first selection"] });
+  await first.completion;
+  const whileSecondPending = content.bubble.textContent;
+
+  second.respond({ ok: true, translations: ["translated second selection"] });
+  await second.completion;
+  assert.equal(whileSecondPending, "翻译中…");
+  assert.equal(content.bubble.textContent, "translated second selection");
+});
+
+test("selection: current results and errors display, and a dismissed result stays hidden", async () => {
+  const content = await loadSelectionContent();
+  const current = await content.request("Current selected text");
+  current.respond({ ok: true, translations: ["current translation"] });
+  await current.completion;
+  assert.equal(content.bubble.textContent, "current translation");
+  assert.equal(content.bubble.style.display, "block");
+
+  const dismissed = await content.request("Dismissed selected text");
+  content.documentListeners.get("keydown")({ key: "Escape" });
+  dismissed.respond({ ok: true, translations: ["dismissed translation"] });
+  await dismissed.completion;
+  assert.equal(content.bubble.style.display, "none");
+
+  const failed = await content.request("Current failing selection");
+  failed.respond({ ok: false, error: "current request failed" });
+  await failed.completion;
+  assert.equal(content.bubble.textContent, "翻译失败: current request failed");
+  assert.equal(content.bubble.className, "llm-select-bubble error");
+});

@@ -332,6 +332,7 @@
   let triggerEl = null;
   let bubbleEl = null;
   let pendingSelection = null; // { text, rect }
+  let selectionVersion = 0; // 选区变化、关闭或新请求后，旧请求的结果失效
 
   function ensureSelectionUI() {
     if (triggerEl) return;
@@ -349,6 +350,7 @@
   }
 
   function hideSelectionUI() {
+    selectionVersion++;
     if (triggerEl) triggerEl.style.display = "none";
     if (bubbleEl) bubbleEl.style.display = "none";
   }
@@ -378,9 +380,11 @@
   }
 
   async function translateSelection(text, rect) {
+    const requestVersion = ++selectionVersion;
     showBubble(rect, "翻译中…");
     const resp = await sendBatch([text]);
-    if (bubbleEl.style.display === "none") return; // 用户已关闭气泡，丢弃结果
+    // 气泡会被后续选区复用，不能只用显示状态判断旧请求是否仍有效。
+    if (requestVersion !== selectionVersion || bubbleEl.style.display === "none") return;
     if (resp.ok) {
       showBubble(rect, resp.translations[0]?.trim() || "（空结果）");
     } else {
@@ -416,6 +420,7 @@
         return;
       }
       const rect = sel.getRangeAt(0).getBoundingClientRect();
+      selectionVersion++;
       pendingSelection = { text, rect };
 
       if (autoTranslate) {
