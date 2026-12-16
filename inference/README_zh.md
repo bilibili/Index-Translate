@@ -37,6 +37,8 @@ python inference/llm/translate.py "你好，世界" --target en
 
 语音模型的依赖与运行命令见 [S2TT 教程](echo-s2tt/README_zh.md)和 [S2ST 教程](echo-s2st/README_zh.md)。
 
+如果环境锁定了 Transformers 5.6.0，可参考 [Qwen3-Omni 音频注意力兼容补丁和 CPU 测试](audio-attention/README.md)。应用补丁后，长录音的分窗配置会生效，请先确认所需的窗口长度。
+
 各目录 README 有详细说明；`llm/cases/` 收录了真实运行的输入输出样例。
 
 相关项目：[`../video-dub/`](../video-dub/) 把这些模型串成完整视频配音管线

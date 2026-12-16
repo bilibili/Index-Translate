@@ -37,6 +37,8 @@ python inference/llm/translate.py "你好，世界" --target en
 
 For speech dependencies and runnable commands, see the [S2TT guide](echo-s2tt/README.md) and [S2ST guide](echo-s2st/README.md).
 
+For deployments pinned to Transformers 5.6.0, see the [optional Qwen3-Omni audio attention patch and CPU tests](audio-attention/README.md). Check the window setting before using the patch on long recordings.
+
 All scripts were tested end-to-end against the released weights before
 publication; see each directory's README for details and `llm/cases/` for
 input/output examples captured from real runs.
