@@ -476,6 +476,41 @@ def test_serve_s2st(tmp):
             os.environ["CUDA_VISIBLE_DEVICES"] = old_env
 
 
+def test_mux_video_audio(tmp):
+    print("[6] mux: audio-only inputs, cover art and regular video")
+    from index_dub import media
+
+    def streams(path):
+        result = media.run(["ffprobe", "-v", "error", "-show_streams", "-of", "json", path])
+        return json.loads(result.stdout)["streams"]
+
+    source = os.path.join(tmp, "source.wav")
+    dub = os.path.join(tmp, "dub.wav")
+    album = os.path.join(tmp, "album.m4a")
+    video = os.path.join(tmp, "clip.mp4")
+    for path, rate in ((source, 16000), (dub, 24000)):
+        media.run(["ffmpeg", "-f", "lavfi", "-i", f"sine=sample_rate={rate}:duration=1", path])
+    media.run(["ffmpeg", "-i", source, "-f", "lavfi", "-i", "color=s=32x32:r=1:d=1",
+               "-c:v", "mjpeg", "-disposition:v:0", "attached_pic", "-c:a", "aac", album])
+    media.run(["ffmpeg", "-i", source, "-f", "lavfi", "-i", "color=s=32x32:r=5:d=1",
+               "-c:v", "mpeg4", "-c:a", "aac", video])
+    album_tracks = streams(album)
+    check("album fixture has audio and cover art",
+          any(s["codec_type"] == "audio" for s in album_tracks)
+          and any(s["disposition"]["attached_pic"] for s in album_tracks))
+
+    for path, expected_video in ((album, []), (video, ["mpeg4"]), (source, [])):
+        out = path + ".dub.mp4"
+        media.mux_video_audio(path, dub, out)
+        tracks = streams(out)
+        audio = [s for s in tracks if s["codec_type"] == "audio"]
+        check(f"{os.path.basename(path)} uses the full dubbed track",
+              len(audio) == 1 and audio[0]["sample_rate"] == "24000"
+              and float(audio[0]["duration"]) >= 0.95)
+        check(f"{os.path.basename(path)} retains only real video",
+              [s["codec_name"] for s in tracks if s["codec_type"] == "video"] == expected_video)
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix="videodub-verify-") as tmp:
         test_registry_concurrency(tmp)
@@ -484,6 +519,7 @@ def main():
         test_dub_video_tempdir_and_cli(tmp)
         test_segment_max_dur_guard(tmp)
         test_serve_s2st(tmp)
+        test_mux_video_audio(tmp)
     print(f"\n{CHECKS[0] - len(FAILURES)}/{CHECKS[0]} checks passed")
     if FAILURES:
         print("FAILED: " + "; ".join(FAILURES))
