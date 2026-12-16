@@ -462,6 +462,7 @@ Index-Translate を使って構築されたオープンソースプロジェク�
 
 - **[simul-subtitle](https://github.com/KorenKrita/simul-subtitle)**（作者：[@KorenKrita](https://github.com/KorenKrita)）：Android 向けのリアルタイムなオンデバイス字幕翻訳アプリ。日本語／英語の音声を認識し、Index-Translate により 22 言語に翻訳して、あらゆるアプリの上にライブ字幕をフローティング表示します。
 - **[Tomoru](https://github.com/ACAne0320/Tomoru)**（作者：[@ACAne0320](https://github.com/ACAne0320)）：リアルタイム二言語字幕＆画面内テキスト翻訳デスクトップアプリ。配信・アニメ・ゲーム・会議のシステム音声やアプリ別音声をキャプチャし、Index-Translate（クラウド 2B / 9B / 35B およびオンデバイス 2B / 9B）によるライブ字幕翻訳、用語集の指示追従、マルチモーダルなスクリーンショット翻訳に対応しています。
+- **[LinguaGacha](https://github.com/neavo/LinguaGacha)**（作者：[@neavo](https://github.com/neavo)）：翻訳に特化した AGENT Harness。漫画・ゲーム（RPGMaker / RenPy / Unity / Godot 等）・音声／動画（ASMR / アニメ / 映像作品）・電子書籍・字幕など幅広い形式のワンクリック自動翻訳に対応し、Index-Translate 向けの公式プリセットと用語集・プレースホルダー保護・行揃え制約プロンプトを標準搭載しています。
 
 ## コミュニティ
 
