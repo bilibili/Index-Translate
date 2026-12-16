@@ -300,7 +300,28 @@ function parseTranslations(content, expectedLength, allowPlainText) {
     // 兜底 2：模型输出中途截断（如字符串未闭合），丢掉最后一项不完整的，补 ] 再解析。
     // 会损失最后一段，因此仅在最后一次尝试时启用，之前的失败交给重试。
     if (!arr && allowPlainText) {
-      const lastComma = text.lastIndexOf(",");
+      // Only an outer-array separator can end the complete prefix. Commas
+      // inside the unfinished string (including escaped quotes) are content.
+      let lastComma = -1;
+      let depth = 0;
+      let inString = false;
+      let escaped = false;
+      for (let i = 0; i < text.length; i++) {
+        const char = text[i];
+        if (inString) {
+          if (escaped) escaped = false;
+          else if (char === "\\") escaped = true;
+          else if (char === '"') inString = false;
+        } else if (char === '"') {
+          inString = true;
+        } else if (char === "[" || char === "{") {
+          depth += 1;
+        } else if (char === "]" || char === "}") {
+          depth -= 1;
+        } else if (char === "," && depth === 1) {
+          lastComma = i;
+        }
+      }
       if (lastComma > 0) {
         try {
           arr = JSON.parse(text.slice(0, lastComma) + "]");
