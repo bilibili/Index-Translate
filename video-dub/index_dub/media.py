@@ -56,10 +56,11 @@ def speed_to_duration(in_wav, out_wav, ratio, sr):
 
 
 def mux_video_audio(video_path, audio_path, out_path, audio_codec="aac"):
-    """Replace the audio track of video_path with audio_path."""
+    """Mux the dubbed audio with the source video, if present."""
+    # Ignore attached cover art so a single picture cannot cut the dub short with -shortest.
     run([
         "ffmpeg", "-y", "-i", video_path, "-i", audio_path,
-        "-map", "0:v:0", "-map", "1:a:0",
+        "-map", "0:V:0?", "-map", "1:a:0",
         "-c:v", "copy", "-c:a", audio_codec, "-shortest", out_path,
     ])
     return out_path
