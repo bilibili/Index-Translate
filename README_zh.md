@@ -255,6 +255,25 @@ python inference/llm/translate.py \
 
 语音任务请进入对应的 [S2TT 字幕教程](inference/echo-s2tt/README_zh.md)或 [S2ST 配音教程](inference/echo-s2st/README_zh.md)。
 
+#### 方式三：使用 SGLang-Omni 部署 Index-Translate Omni 和 Index-Echo
+
+在配备 NVIDIA GPU 的 Linux 机器上，[从源码安装 SGLang-Omni](https://sgl-project.github.io/sglang-omni/get_started/installation.html#from-source)，然后启动 Index-Translate Omni 2B 服务。
+
+```bash
+sgl-omni serve \
+  --model-path IndexTeam/Index-Translate-omni-2B \
+  --host 127.0.0.1 --port 8000
+```
+
+服务就绪后，另开一个终端，进入 `sglang-omni` 仓库根目录，运行以下命令将示例中的中文语音翻译成英文文本。
+
+```bash
+curl --fail-with-body http://127.0.0.1:8000/v1/audio/translations \
+  -F file=@Voxt/testdata/eval/zh-plain-1.wav -F language=zh
+```
+
+[SGLang-Omni 部署指南](https://sgl-project.github.io/sglang-omni/cookbook/index_translate.html)涵盖 Index-Translate Omni（2B、9B、35B），也提供 Index-Echo S2TT（2B、9B）的双语字幕示例和 Index-Echo S2ST（2B、9B）的配音示例。
+
 ### 指令遵循与约束翻译（硬约束 / 软约束）
 
 Index-Translate 深度融合了指令遵循（instTrans）与结构化约束能力。模型不仅能高质量翻译，还支持**硬约束（格式保留、术语字典强干预）**与**软约束（文风语气、领域消歧）**，并通过 `translate.py` 和 `syllable_translate.py` 直接调用：

@@ -184,6 +184,25 @@ python inference/llm/translate.py \
 
 音声については、専用の [S2TT 字幕ガイド](inference/echo-s2tt/README.md) または [S2ST 吹き替えガイド](inference/echo-s2st/README.md) を使用してください。
 
+#### 方法 3：SGLang-Omni で Index-Translate Omni と Index-Echo を使う
+
+NVIDIA GPU を搭載した Linux 環境で [SGLang-Omni をソースからインストール](https://sgl-project.github.io/sglang-omni/get_started/installation.html#from-source)し、Index-Translate Omni 2B のサーバーを起動します。
+
+```bash
+sgl-omni serve \
+  --model-path IndexTeam/Index-Translate-omni-2B \
+  --host 127.0.0.1 --port 8000
+```
+
+サーバーの起動後、別のターミナルで `sglang-omni` リポジトリのルートに移動し、同梱の中国語音声サンプルを英語のテキストに翻訳します。
+
+```bash
+curl --fail-with-body http://127.0.0.1:8000/v1/audio/translations \
+  -F file=@Voxt/testdata/eval/zh-plain-1.wav -F language=zh
+```
+
+[SGLang-Omni のガイド](https://sgl-project.github.io/sglang-omni/cookbook/index_translate.html)では、Index-Translate Omni（2B、9B、35B）の使い方に加え、Index-Echo S2TT（2B、9B）による対訳字幕の作成と Index-Echo S2ST（2B、9B）による吹き替えの例も紹介しています。
+
 <a id="instruction-following--constrained-translation"></a>
 ### 指示追従と制約付き翻訳
 
