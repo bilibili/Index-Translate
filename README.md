@@ -254,6 +254,25 @@ See [captured cases](inference/llm/cases/translate_cases.jsonl), [text inference
 
 For audio, use the dedicated [S2TT subtitle guide](inference/echo-s2tt/README.md) or [S2ST dubbing guide](inference/echo-s2st/README.md).
 
+#### Option 3: Serve Index-Translate Omni and Index-Echo with SGLang-Omni
+
+On a Linux machine with an NVIDIA GPU, [install SGLang-Omni from source](https://sgl-project.github.io/sglang-omni/get_started/installation.html#from-source) and start the Index-Translate Omni 2B server.
+
+```bash
+sgl-omni serve \
+  --model-path IndexTeam/Index-Translate-omni-2B \
+  --host 127.0.0.1 --port 8000
+```
+
+Once the server is ready, open a second terminal at the root of the `sglang-omni` repository. Translate the bundled Chinese recording into English text.
+
+```bash
+curl --fail-with-body http://127.0.0.1:8000/v1/audio/translations \
+  -F file=@Voxt/testdata/eval/zh-plain-1.wav -F language=zh
+```
+
+The [SGLang-Omni cookbook](https://sgl-project.github.io/sglang-omni/cookbook/index_translate.html) covers Index-Translate Omni (2B, 9B, 35B), bilingual subtitles with Index-Echo S2TT (2B, 9B), and dubbing with Index-Echo S2ST (2B, 9B).
+
 ### Instruction Following & Constrained Translation
 
 Index-Translate deeply integrates instruction-following capabilities (instTrans). It supports both **hard constraints (format preservation, strict terminology glossary enforcement)** and **soft constraints (tone & style, domain disambiguation)** out of the box via `translate.py` and `syllable_translate.py`:
