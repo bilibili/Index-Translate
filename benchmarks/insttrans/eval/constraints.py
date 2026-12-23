@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections import Counter
 from typing import Any
 
 from .syllable import cal_syllable_count
@@ -244,11 +245,10 @@ PLACEHOLDER_TRIGGER = re.compile("|".join(PLACEHOLDER_PATTERNS))
 
 
 def check_placeholder_preserved(source_text: str, target_text: str) -> dict[str, Any]:
-    issues = []
-    for pattern in PLACEHOLDER_PATTERNS:
-        missing = set(re.findall(pattern, source_text)) - set(re.findall(pattern, target_text))
-        if missing:
-            issues.append(f"丢失占位符: {missing}")
+    # Match each occurrence once so {{name}} cannot also satisfy {name}.
+    required = Counter(PLACEHOLDER_TRIGGER.findall(source_text))
+    missing = required - Counter(PLACEHOLDER_TRIGGER.findall(target_text))
+    issues = [f"丢失占位符: {', '.join(missing.elements())}"] if missing else []
     return {"is_valid": not issues, "issues": issues}
 
 
