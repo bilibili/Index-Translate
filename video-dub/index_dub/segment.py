@@ -7,9 +7,10 @@ quietest internal point.
 """
 
 import re
-import subprocess
 
 import numpy as np
+
+from . import media
 
 
 def _energy_quietest_split(y, sr, t0, t1, min_cut=2.0):
@@ -91,11 +92,10 @@ def segment_ffmpeg(wav_path, max_dur=12.0, silence_thresh="-35dB",
     """Fallback VAD using ffmpeg silencedetect (no extra dependencies)."""
     import soundfile as sf
 
-    proc = subprocess.run(
-        ["ffmpeg", "-i", wav_path, "-af",
+    proc = media.run(
+        ["ffmpeg", "-i", str(wav_path), "-af",
          f"silencedetect=noise={silence_thresh}:d={min_silence}",
-         "-f", "null", "-"],
-        capture_output=True, text=True)
+         "-f", "null", "-"])
     starts = [float(x) for x in re.findall(r"silence_start: ([\d.]+)", proc.stderr)]
     ends = [float(x) for x in re.findall(r"silence_end: ([\d.]+)", proc.stderr)]
     y, sr = sf.read(wav_path)
