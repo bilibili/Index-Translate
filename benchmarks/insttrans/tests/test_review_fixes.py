@@ -91,6 +91,16 @@ check("placeholder $var kept", check_placeholder_preserved("Hi $name", "你好 $
 check("placeholder $var lost", check_placeholder_preserved("Hi $name", "你好")["is_valid"], False)
 check("placeholder %(name)s kept", check_placeholder_preserved("%(name)s", "%(name)s")["is_valid"], True)
 check("placeholder %(name)s lost", check_placeholder_preserved("%(name)s", "名字")["is_valid"], False)
+check("placeholder repeated positional",
+      check_format_preserve("From %s to %s", "从 %s 出发")["is_valid"], False)
+check("placeholder repeated named",
+      check_placeholder_preserved("{item}: {item}", "{item}")["is_valid"], False)
+check("placeholder single vs double braces",
+      check_placeholder_preserved("{item} {{item}}", "{{item}}")["is_valid"], False)
+check("placeholder reordered",
+      check_placeholder_preserved("%s $name %s", "$name %s %s")["is_valid"], True)
+check("placeholder extra allowed",
+      check_placeholder_preserved("Hi $name", "$name 你好 $name")["is_valid"], True)
 check("trigger currency no-op",
       check_format_preserve("Price $100", "价格100美元")["is_valid"], True)
 
