@@ -192,6 +192,21 @@ class ScoreParserCase(unittest.TestCase):
                 self.assertEqual(parsed.score, 0.0)
                 self.assertEqual(parsed.parse_status, "nonstandard_fallback_0")
 
+    def test_full_numeric_token_is_checked_before_assigning_credit(self):
+        for response in ("Score: 1e-1", "**评分：0.5E+1**", "Score: 1.00000000000000001",
+                         "这条翻译给-1分", "得到-0.5分", "结果是1e-1分"):
+            with self.subTest(response=response):
+                parsed = parse_score(response)
+                self.assertEqual((parsed.score, parsed.parse_status), (0.0, "nonstandard_fallback_0"))
+
+    def test_explicit_scores_still_take_precedence_over_prose(self):
+        parsed = parse_score("Score: 1e-1\n参考译文可得1分")
+        self.assertEqual(parsed.score, 0.0)
+        self.assertEqual(parsed.matched_text, "Score: 1e-1")
+        self.assertEqual(parse_score("答案可得0.5分").score, 0.5)
+        self.assertEqual(parse_score("可得0.5分或1分").score, 1.0)
+        self.assertEqual(parse_score("得分：+0.50").score, 0.5)
+
     def test_unparsed_response_stays_zero(self):
         parsed = parse_score("模型输出被内容过滤器清空")
         self.assertEqual((parsed.score, parsed.parse_status), (0.0, "nonstandard_fallback_0"))
