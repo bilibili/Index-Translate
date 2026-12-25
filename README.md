@@ -10,8 +10,7 @@
   <a href="https://modelscope.cn/collections/IndexTeam/Index-Translate"><img src="docs/assets/modelscope.svg" width="16" height="16" alt="">&nbsp;ModelScope</a> ·
   <a href="https://arxiv.org/abs/2609.40181">📚&nbsp;Report</a> ·
   <a href="https://huggingface.co/collections/IndexTeam/index-translate-papers-6abe1f5452920941ea0682d9">🤗&nbsp;Papers</a> ·
-  <a href="https://huggingface.co/collections/IndexTeam/index-translate-benchmarks-6ac16fee5057f40abd7d31b7">🤗&nbsp;Benchmarks</a> ·
-  <a href="https://qm.qq.com/q/xSASqaiEGA">🐧&nbsp;QQ</a>
+  <a href="https://huggingface.co/collections/IndexTeam/index-translate-benchmarks-6ac16fee5057f40abd7d31b7">🤗&nbsp;Benchmarks</a>
 </p>
 
 > [!IMPORTANT]
@@ -552,12 +551,6 @@ Open-source projects and applications built with Index-Translate:
 - **[IndexTranslate_iPadM5](https://github.com/Baizhi-Angelica/IndexTranslate_iPadM5)** (by [@Baizhi-Angelica](https://github.com/Baizhi-Angelica)): On-device offline speech translation for iPad. Combines Apple SpeechAnalyzer transcription with Index-Translate-2B GGUF inference via llama.cpp and Metal, supporting seven input and output languages and preserving English terms in mixed Chinese-English speech.
 - **[Tomoru](https://github.com/ACAne0320/Tomoru)** (by [@ACAne0320](https://github.com/ACAne0320)): Real-time bilingual subtitles and screen text translation for desktop. Captures system or per-app audio for streams, anime, games, and meetings, with live subtitle translation, glossary instruction following, and multimodal screenshot translation powered by Index-Translate (cloud 2B / 9B / 35B and on-device 2B / 9B).
 - **[LinguaGacha](https://github.com/neavo/LinguaGacha)** (by [@neavo](https://github.com/neavo)): Translation-specialized AGENT Harness supporting one-click automatic translation across manga, games (RPGMaker, RenPy, Unity, Godot, etc.), audio/video (ASMR, anime, films), e-books, and subtitles. Includes built-in Index-Translate support with glossary, placeholder preservation, and line-aligned constraint prompting.
-
-## Community
-
-Join the [QQ group (960123527)](https://qm.qq.com/q/xSASqaiEGA) for discussion and feedback. You can also scan the QR code below to join.
-
-<p align="center"><a href="https://qm.qq.com/q/xSASqaiEGA"><img src="docs/assets/qq-group.jpg" width="320" alt="QR code to join QQ group 960123527"></a></p>
 
 ## Papers and citation
 

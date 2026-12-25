@@ -10,8 +10,7 @@
   <a href="https://modelscope.cn/collections/IndexTeam/Index-Translate"><img src="docs/assets/modelscope.svg" width="16" height="16" alt="">&nbsp;ModelScope</a> ·
   <a href="https://arxiv.org/abs/2609.40181">📚&nbsp;报告</a> ·
   <a href="https://huggingface.co/collections/IndexTeam/index-translate-papers-6abe1f5452920941ea0682d9">🤗&nbsp;论文</a> ·
-  <a href="https://huggingface.co/collections/IndexTeam/index-translate-benchmarks-6ac16fee5057f40abd7d31b7">🤗&nbsp;Benchmarks</a> ·
-  <a href="https://qm.qq.com/q/xSASqaiEGA">🐧&nbsp;QQ群</a>
+  <a href="https://huggingface.co/collections/IndexTeam/index-translate-benchmarks-6ac16fee5057f40abd7d31b7">🤗&nbsp;Benchmarks</a>
 </p>
 
 > [!IMPORTANT]
@@ -551,12 +550,6 @@ NAtIveLong 不包含小说原文或参考译文；BWB 需自行获取官方语�
 - **[simul-subtitle](https://github.com/KorenKrita/simul-subtitle)**（by [@KorenKrita](https://github.com/KorenKrita)）：Android 实时同传字幕应用。在手机端实时识别日语/英语，通过 Index-Translate 翻译成 22 种语言，并支持以悬浮窗形式在任意 App 之上实时显示。
 - **[Tomoru](https://github.com/ACAne0320/Tomoru)**（by [@ACAne0320](https://github.com/ACAne0320)）：实时双语字幕与截屏翻译桌面应用。支持捕获系统或指定应用音频，适用于直播、生肉番剧、游戏与会议；基于 Index-Translate（云端 2B / 9B / 35B 与本地 2B / 9B）提供实时字幕翻译、专有名词术语表指令遵循，以及多模态截屏翻译。
 - **[LinguaGacha](https://github.com/neavo/LinguaGacha)**（by [@neavo](https://github.com/neavo)）：翻译特化的 AGENT Harness，支持漫画、游戏（RPGMaker / RenPy / Unity / Godot 等）、音视频（ASMR / 动画 / 影视）、电子书与字幕等全格式一键自动翻译；已内置 Index-Translate 官方支持，提供术语对照、占位符保护与逐行对齐约束适配。
-
-## 交流社区
-
-欢迎加入 [QQ 交流群（960123527）](https://qm.qq.com/q/xSASqaiEGA)，交流使用体验、反馈问题与建议。也可以扫描下方二维码加入群聊。
-
-<p align="center"><a href="https://qm.qq.com/q/xSASqaiEGA"><img src="docs/assets/qq-group.jpg" width="320" alt="QQ 交流群 960123527 加群二维码"></a></p>
 
 ## 论文与引用
 
