@@ -6,9 +6,9 @@ Each checker returns ``{"is_valid": bool, ...}`` with diagnostic detail.
 
 from __future__ import annotations
 
+import html as html_lib
 import json
 import re
-from html import unescape
 from typing import Any
 
 from .syllable import cal_syllable_count
@@ -183,7 +183,7 @@ def _extract_visible_text(html: str) -> str:
     without_code = re.sub(r"<(script|style)\b[^>]*>.*?</\1>", " ", html,
                           flags=re.IGNORECASE | re.DOTALL)
     # Decode after removing tags so escaped markup remains visible text.
-    return unescape(re.sub(r"<[^>]+>", "", without_code)).strip()
+    return html_lib.unescape(re.sub(r"<[^>]+>", "", without_code)).strip()
 
 
 def _chinese_ratio(text: str) -> float:
