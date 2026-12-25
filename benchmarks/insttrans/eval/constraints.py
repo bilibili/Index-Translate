@@ -6,6 +6,7 @@ Each checker returns ``{"is_valid": bool, ...}`` with diagnostic detail.
 
 from __future__ import annotations
 
+import html as html_lib
 import json
 import re
 from typing import Any
@@ -181,7 +182,8 @@ def _extract_visible_text(html: str) -> str:
     # Chinese-residue ratio on markup and code instead of on what a reader sees.
     without_code = re.sub(r"<(script|style)\b[^>]*>.*?</\1>", " ", html,
                           flags=re.IGNORECASE | re.DOTALL)
-    return re.sub(r"<[^>]+>", "", without_code).strip()
+    # Decode after removing tags so escaped markup remains visible text.
+    return html_lib.unescape(re.sub(r"<[^>]+>", "", without_code)).strip()
 
 
 def _chinese_ratio(text: str) -> float:
