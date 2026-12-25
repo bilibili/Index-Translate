@@ -290,6 +290,13 @@ from eval.constraints import _extract_visible_text  # noqa: E402
 
 check("visible text drops script",
       _extract_visible_text("<p>hi</p><script>var x = 1;</script>"), "hi")
+check("visible text decodes references once",
+      _extract_visible_text("<p>&lt;hi&gt; &amp;amp;</p>"), "<hi> &amp;")
+for label, text in [("literal", "中"), ("decimal", "&#20013;"), ("hex", "&#x4e2d;")]:
+    check("html residue " + label,
+          check_format_preserve("<p>中文</p>", f"<p>Hello {text}</p>", "zh", "en")["is_valid"], False)
+check("encoded residue inside script stays hidden",
+      _extract_visible_text("<p>Hello</p><script>&#x4e2d;</script>"), "Hello")
 
 print()
 if FAILURES:
