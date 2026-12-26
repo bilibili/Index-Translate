@@ -13,6 +13,9 @@
   <a href="https://huggingface.co/collections/IndexTeam/index-translate-benchmarks-6ac16fee5057f40abd7d31b7">🤗&nbsp;ベンチマーク</a>
 </p>
 
+> [!NOTE]
+> 🤗 **Hugging Face がページ翻訳の公式モデルに [Index-Translate-2B](https://huggingface.co/IndexTeam/Index-Translate-2B) を採用しました。**
+
 > [!TIP]
 > 🚀 **無料の公開 API を提供開始！** GPU の準備なしで **Index-Translate-35B-A3B** を直接呼び出せます。`https://index-translate.bilibili.com/v1` で完全に OpenAI 互換です。`python inference/llm/call_api.py "Hello, world!" --target zh` で数秒で試せます！👉 [API クイックスタート](#option-1-free-online-api-zero-gpu-setup)
 

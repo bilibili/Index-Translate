@@ -13,6 +13,9 @@
   <a href="https://huggingface.co/collections/IndexTeam/index-translate-benchmarks-6ac16fee5057f40abd7d31b7">🤗&nbsp;Benchmarks</a>
 </p>
 
+> [!NOTE]
+> 🤗 **Hugging Face 已采用 [Index-Translate-2B](https://huggingface.co/IndexTeam/Index-Translate-2B) 作为官方页面翻译模型。**
+
 > [!IMPORTANT]
 > **全新发布：Index-Translate-Omni 2B / 9B / 35BA3B**，集文本翻译、图像翻译、中英文语音识别和中英双向语音转文本翻译于一体。**[下载与评测结果](#index-translate-omni)**。
 

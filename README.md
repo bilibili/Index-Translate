@@ -13,6 +13,9 @@
   <a href="https://huggingface.co/collections/IndexTeam/index-translate-benchmarks-6ac16fee5057f40abd7d31b7">🤗&nbsp;Benchmarks</a>
 </p>
 
+> [!NOTE]
+> 🤗 **[Index-Translate-2B](https://huggingface.co/IndexTeam/Index-Translate-2B) powers Hugging Face’s built-in page translation.**
+
 > [!IMPORTANT]
 > **New: Index-Translate-Omni 2B / 9B / 35BA3B** brings together text translation, image translation, Chinese/English speech recognition, and bidirectional Chinese–English speech-to-text translation. **[Downloads and benchmarks](#index-translate-omni)**.
 
