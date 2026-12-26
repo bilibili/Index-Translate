@@ -46,10 +46,12 @@ def build_track(spans, dub_wavs, total_dur, workdir, sr=24000, max_stretch=1.5):
         if wav is None:  # segment failed to dub; slot stays silent/instrumental
             continue
         y = _fit_segment(wav, e - s, workdir, i, sr, max_stretch)
-        start_i = int(s * sr)
-        cap = n - start_i  # never run past the end of the video
+        # Round VAD timestamps consistently at shared sample boundaries.
+        start_i = round(s * sr)
+        end_i = min(n, round(e * sr))
         if i + 1 < len(spans):  # never bleed into the next segment
-            cap = min(cap, int(spans[i + 1][0] * sr) - start_i)
+            end_i = min(end_i, round(spans[i + 1][0] * sr))
+        cap = end_i - start_i
         if cap <= 0:
             continue
         y = y[:cap]
