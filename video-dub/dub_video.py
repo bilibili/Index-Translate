@@ -11,6 +11,7 @@ Example:
 
 import argparse
 import json
+import math
 import os
 import shutil
 import sys
@@ -65,9 +66,8 @@ def main():
                     help="keep the temp working directory")
     args = ap.parse_args()
 
-    if args.max_seg <= 0:
-        # <= 0 would make the segmenter split forever trying to fit a slot
-        ap.error(f"--max-seg must be greater than 0 seconds (got {args.max_seg})")
+    if not math.isfinite(args.max_seg) or args.max_seg <= 0:
+        ap.error(f"--max-seg must be greater than 0 seconds and finite (got {args.max_seg})")
 
     out_mp4 = args.output or os.path.splitext(args.input)[0] + f".{args.lang}.mp4"
     tmp = tempfile.mkdtemp(prefix="index_dub_")
