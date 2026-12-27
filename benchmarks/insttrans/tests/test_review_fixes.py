@@ -85,6 +85,17 @@ check("md italic", check_format_preserve("*alpha*", "甲")["is_valid"], False)
 check("md table", check_format_preserve("| a | b |", "甲")["is_valid"], False)
 check("md plain control", check_format_preserve("alpha beta", "甲 乙")["is_valid"], True)
 
+section("JSON keys containing path punctuation")
+for label, source, target in [
+    ("literal dot", {"a.b": "x", "a": {}}, {"a": {"b": "x"}}),
+    ("literal index", {"a[0].b": "x", "a": []}, {"a": [{"b": "x"}]}),
+    ("empty parent", {"": {"b": "x"}}, {"": {}, "b": "x"}),
+]:
+    check(label, check_format_preserve(json.dumps(source), json.dumps(target))["is_valid"], False)
+check("literal keys kept", check_format_preserve(
+    '{"a.b": "hello", "a": [{"b": 1}]}', '{"a": [{"b": 1}], "a.b": "你好"}'
+)["is_valid"], True)
+
 section("9 placeholders")
 check("placeholder currency ok", check_placeholder_preserved("Price $100", "价格100美元")["is_valid"], True)
 check("placeholder $var kept", check_placeholder_preserved("Hi $name", "你好 $name")["is_valid"], True)
