@@ -83,6 +83,17 @@ section("2 markdown trigger")
 check("md ordered-list", check_format_preserve("1. alpha\n2. beta", "甲\n乙")["is_valid"], False)
 check("md italic", check_format_preserve("*alpha*", "甲")["is_valid"], False)
 check("md table", check_format_preserve("| a | b |", "甲")["is_valid"], False)
+check("md image cannot replace link",
+      check_format_preserve("[docs](url) ![pic](png)", "![图片](png)")["is_valid"], False)
+check("md bold cannot replace italic",
+      check_format_preserve("**one** *two*", "**一** 二")["is_valid"], False)
+check("md fence cannot replace inline code",
+      check_format_preserve("`flag`\n```\nrun\n```", "选项\n```\nrun\n```")["is_valid"], False)
+check("md mixed markers retained",
+      check_format_preserve("[docs](url) ![pic](png) **one** *two* `flag`",
+                            "![图片](png) [文档](url) *二* **一** `flag`")["is_valid"], True)
+check("md list bullets do not require italic",
+      check_format_preserve("* one\n* two", "- 一\n- 二")["is_valid"], True)
 check("md plain control", check_format_preserve("alpha beta", "甲 乙")["is_valid"], True)
 
 section("9 placeholders")
