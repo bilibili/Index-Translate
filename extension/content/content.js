@@ -314,7 +314,10 @@
     if (area !== "sync") return;
     if (changes.workMode) {
       workMode = changes.workMode.newValue;
-      if (workMode !== "selection") hideSelectionUI();
+      if (workMode !== "selection") {
+        clearAutoTimer();
+        hideSelectionUI();
+      }
     }
     if (changes.autoTranslate) {
       autoTranslate = changes.autoTranslate.newValue;
@@ -412,6 +415,7 @@
     if (event.target.closest?.(".llm-select-trigger, .llm-select-bubble")) return;
     // 双击选词时选区在 mouseup 之后才更新，推迟到下一轮事件循环再读取
     setTimeout(() => {
+      if (!selectionActive()) return;
       const sel = window.getSelection();
       const text = sel?.toString().trim() || "";
       if (!text || sel.isCollapsed || text.length > 2000) {
