@@ -381,15 +381,15 @@ def main() -> None:
     }
     if args.chrf_dir:
         from score_document_chrf import aggregate, sha_file
-        completed = json.loads((args.chrf_dir / "COMPLETED.json").read_text())
+        completed = json.loads((args.chrf_dir / "COMPLETED.json").read_text(encoding="utf-8"))
         artifact_path = args.chrf_dir / "artifact-manifest.json"
         if completed["artifact_manifest_sha256"] != sha_file(artifact_path):
             raise ValueError("chrF2 artifact manifest hash mismatch")
-        artifacts = json.loads(artifact_path.read_text())
+        artifacts = json.loads(artifact_path.read_text(encoding="utf-8"))
         for name in ("summary.json", "cases.jsonl"):
             if artifacts[name] != sha_file(args.chrf_dir / name):
                 raise ValueError("chrF2 artifact hash mismatch")
-        auxiliary = json.loads((args.chrf_dir / "summary.json").read_text())
+        auxiliary = json.loads((args.chrf_dir / "summary.json").read_text(encoding="utf-8"))
         chrf_rows = read_jsonl(args.chrf_dir / "cases.jsonl")
         if auxiliary["suite_id"] != args.suite_id or auxiliary["system_key"] != args.system_key:
             raise ValueError("chrF2 run identity mismatch")

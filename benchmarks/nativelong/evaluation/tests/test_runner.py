@@ -1,7 +1,10 @@
 import hashlib
 import importlib.util
+import json
+import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location("runner", Path(__file__).resolve().parents[1] / "run.py")
 runner = importlib.util.module_from_spec(spec)
@@ -31,6 +34,22 @@ class RunnerTest(unittest.TestCase):
         self.assertNotIn("output_sha256", original)
         supplied = dict(original, output_sha256="invalid")
         self.assertEqual(runner.prepare_generations([supplied])[0]["output_sha256"], "invalid")
+
+    def test_empty_comet_summary_preserves_unicode_paths(self):
+        # Simulate a host whose default text encoding cannot represent the path.
+        write_text = Path.write_text
+
+        def write_with_default(path, text, encoding=None):
+            return write_text(path, text, encoding=encoding or "ascii")
+
+        inputs = {"cases": {"path": "评测/cases.jsonl"}}
+        with tempfile.TemporaryDirectory() as directory:
+            comet = Path(directory) / "comet"
+            with patch.object(Path, "write_text", write_with_default):
+                runner.write_empty_comet_run(comet, inputs)
+            summary = json.loads((comet / "summary.json").read_text(encoding="utf-8"))
+            self.assertEqual(summary["inputs"], inputs)
+
 
 if __name__ == "__main__":
     unittest.main()

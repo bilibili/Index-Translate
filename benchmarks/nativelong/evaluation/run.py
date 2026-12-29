@@ -56,18 +56,19 @@ def write_empty_comet_run(comet_dir, inputs):
         'metrics': {}, 'aggregate': {'documents': 0, 'windows': 0}, 'cases': [],
     }
     (comet_dir / 'summary.json').write_text(
-        json.dumps(summary, ensure_ascii=False, indent=2) + '\n')
-    (comet_dir / 'per_window.jsonl').write_text('')
+        json.dumps(summary, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    (comet_dir / 'per_window.jsonl').write_text('', encoding='utf-8')
     manifest = {name: hashlib.sha256((comet_dir / name).read_bytes()).hexdigest()
                 for name in ('summary.json', 'per_window.jsonl')}
-    (comet_dir / 'artifact-manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
+    (comet_dir / 'artifact-manifest.json').write_text(
+        json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
     (comet_dir / 'COMPLETED.json').write_text(json.dumps({
         'status': 'completed', 'scope': 'document-comet-empty-selection',
         'artifact_manifest_sha256': hashlib.sha256(
             (comet_dir / 'artifact-manifest.json').read_bytes()).hexdigest(),
         'suite_id': SUITE_ID, 'system_key': SYSTEM_KEY,
         'aggregate': {'documents': 0, 'windows': 0, 'macro_comet': None},
-    }, indent=2) + '\n')
+    }, indent=2) + '\n', encoding='utf-8')
 
 
 def five_band_macro(summary):
@@ -104,7 +105,7 @@ def main():
     if args.output.exists():
         parser.error('--output must be a new directory')
     from huggingface_hub import hf_hub_download
-    models = json.loads((ROOT / 'models.json').read_text())
+    models = json.loads((ROOT / 'models.json').read_text(encoding='utf-8'))
     resolved = {}
     for name, spec in models.items():
         filename = 'checkpoints/model.ckpt' if name == 'comet' else 'config.json'
@@ -136,7 +137,7 @@ def main():
         '--output-dir', chrf, '--group-by', 'length_band', *identity)
     run('prepare_document_segale.py', '--cases', cases, '--alignment-units', units,
         '--generations', generations, '--output-dir', adapter, '--allow-incomplete', *identity)
-    selected = json.loads((adapter / 'manifest.json').read_text())['cases']
+    selected = json.loads((adapter / 'manifest.json').read_text(encoding='utf-8'))['cases']
     if selected:
         run('run_document_segale_alignment.py', '--system-file', adapter / 'system.jsonl',
             '--ref-file', adapter / 'reference.jsonl', '--task-lang', 'en',
@@ -156,13 +157,14 @@ def main():
     run('summarize_document_segale.py', '--cases', cases, '--generations', generations,
         '--comet-summary', comet / 'summary.json', '--output', args.output / 'summary.json',
         '--group-by', 'work_id', '--group-by', 'length_band', '--chrf-dir', chrf, *identity)
-    summary = json.loads((args.output / 'summary.json').read_text())
+    summary = json.loads((args.output / 'summary.json').read_text(encoding='utf-8'))
     summary['five_band_macro'] = five_band_macro(summary)
     summary['evaluation_profile'] = {'max_size': 8, 'segmenter': 'en_core_web_sm-3.8.0',
         'embedding_max_tokens': 512, 'search_mode': 'online-stop', 'device': args.device,
         'batch_size': args.batch_size, 'case_workers': args.case_workers,
         'models': {k: {'repo_id': v['repo_id'], 'revision': v['revision']} for k, v in models.items()}}
-    (args.output / 'summary.json').write_text(json.dumps(summary, ensure_ascii=False, indent=2) + '\n')
+    (args.output / 'summary.json').write_text(
+        json.dumps(summary, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(json.dumps({'case_count': summary['case_count'], 'scored': summary['scored_case_count'],
                       'segale_comet': summary['scored']['segale_comet'],
                       'five_band_macro': summary['five_band_macro']['value'],
