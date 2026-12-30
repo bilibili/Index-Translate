@@ -252,9 +252,9 @@ def call_completion(
             if stream:
                 for line in resp:
                     line = line.decode("utf-8", errors="replace").strip()
-                    if not line or not line.startswith("data: "):
+                    if not line.startswith("data:"):
                         continue
-                    body = line[6:]
+                    body = line[5:].removeprefix(" ")
                     if body == "[DONE]":
                         break
                     try:
