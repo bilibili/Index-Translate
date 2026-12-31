@@ -149,7 +149,12 @@ def check_json_preserved(source_text: str, target_text: str) -> dict[str, Any]:
         def walk(obj: Any, path: str = "") -> None:
             if isinstance(obj, dict):
                 for key, value in obj.items():
-                    current = f"{path}.{key}" if path else key
+                    # Keep ordinary diagnostic paths readable, but quote keys
+                    # that could be mistaken for nesting or an array index.
+                    if not key or any(char in key for char in ".[]"):
+                        current = f"{path}[{json.dumps(key, ensure_ascii=False)}]"
+                    else:
+                        current = f"{path}.{key}" if path else key
                     keys.append(current)
                     walk(value, current)
             elif isinstance(obj, list):
