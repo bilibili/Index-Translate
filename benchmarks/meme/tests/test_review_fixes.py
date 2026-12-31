@@ -101,6 +101,19 @@ class JudgeClientCase(unittest.TestCase):
             return []
         return [line for line in self.cache_path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
+    def test_append_after_unterminated_cache_record(self):
+        install_fake_openai(["1"])
+        for tail in (b'{"key":"last","response":"1"}', b'{"key":"bad', b'{"key":"\xe8'):
+            with self.subTest(tail=tail):
+                self.cache_path.write_bytes(b'{"key":"old","response":"0"}' + b"\n" + tail)
+                client = self.make_client()
+                client._cache_put("new", "译文")
+                reopened = self.make_client()
+                self.assertEqual(reopened._cache["old"], "0")
+                self.assertEqual(reopened._cache["new"], "译文")
+                if tail.endswith(b"}"):
+                    self.assertEqual(reopened._cache["last"], "1")
+
     def test_empty_response_is_retried_and_never_cached(self):
         state = install_fake_openai([""])
         client = self.make_client(max_attempts=3)

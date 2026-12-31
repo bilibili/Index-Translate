@@ -103,14 +103,14 @@ class JudgeClient:
     def _load_cache(self) -> None:
         if not self.cache_path.is_file():
             return
-        with self.cache_path.open(encoding="utf-8") as handle:
+        with self.cache_path.open("rb") as handle:
             for line_number, line in enumerate(handle, 1):
                 if not line.strip():
                     continue
                 try:
-                    record = json.loads(line)
+                    record = json.loads(line.decode("utf-8"))
                     self._cache[record["key"]] = record["response"]
-                except (json.JSONDecodeError, KeyError, TypeError):
+                except (UnicodeDecodeError, json.JSONDecodeError, KeyError, TypeError):
                     # An interrupted final append must not destroy earlier cache
                     # entries, so a malformed line is skipped -- line 1 included,
                     # but it is counted rather than dropped silently.
@@ -121,11 +121,15 @@ class JudgeClient:
         with self._lock:
             if key in self._cache:
                 return
+            record = json.dumps({"key": key, "response": response}, ensure_ascii=False)
+            with self.cache_path.open("a+b") as handle:
+                # An interrupted append may have left the last record without a newline.
+                if handle.seek(0, 2):
+                    handle.seek(-1, 2)
+                    if handle.read(1) != b"\n":
+                        handle.write(b"\n")
+                handle.write(record.encode("utf-8") + b"\n")
             self._cache[key] = response
-            with self.cache_path.open("a", encoding="utf-8") as handle:
-                handle.write(json.dumps({"key": key, "response": response}, ensure_ascii=False))
-                handle.write("\n")
-                handle.flush()
 
     def _complete_via_chat(self, prompt: str) -> str:
         response = self._client.chat.completions.create(

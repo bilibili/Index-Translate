@@ -213,9 +213,26 @@ def _make_client(tmp: Path, response: str, max_attempts: int = 1):
     client.cache_path = tmp / "judge_cache.jsonl"
     client.cache_path.parent.mkdir(parents=True, exist_ok=True)
     client._cache = {}
+    client._cache_load_errors = 0
     client._lock = threading.Lock()
     client._complete_via_chat = lambda prompt: response
     return client
+
+
+for tail, errors in [(b'{"key":"last","response":"yes"}', 0), (b'{"key":"bad', 1), (b'{"key":"\xe8', 1)]:
+    with tempfile.TemporaryDirectory() as raw:
+        tmp = Path(raw)
+        client = _make_client(tmp, "1")
+        client.cache_path.write_bytes(b'{"key":"old","response":"0"}' + b"\n" + tail)
+        client._load_cache()
+        client._cache_put("new", "译文")
+        reopened = _make_client(tmp, "1")
+        reopened._load_cache()
+        check("recover old cache entry", reopened._cache.get("old"), "0")
+        check("recover appended cache entry", reopened._cache.get("new"), "译文")
+        check("count malformed cache records", reopened._cache_load_errors, errors)
+        if not errors:
+            check("preserve unterminated record", reopened._cache.get("last"), "yes")
 
 
 good = lambda text: text.strip() in {"0", "0.5", "1"}  # noqa: E731
