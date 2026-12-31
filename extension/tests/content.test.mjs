@@ -66,6 +66,7 @@ function loadContent(opts = {}) {
   const calls = { progress: 0, batches: [] };
   const documentListeners = new Map();
   let listener = null;
+  let storageListener = null;
   const win = {
     addEventListener() {},
     getSelection: opts.getSelection || (() => null),
@@ -86,7 +87,7 @@ function loadContent(opts = {}) {
   const chrome = {
     storage: {
       sync: { get: async (defaults) => ({ ...defaults, ...(opts.sync || {}) }) },
-      onChanged: { addListener() {} },
+      onChanged: { addListener: (fn) => { storageListener = fn; } },
     },
     runtime: {
       lastError: null,
@@ -126,22 +127,23 @@ function loadContent(opts = {}) {
     Error,
     Set,
     Map,
-    setTimeout,
-    clearTimeout,
+    setTimeout: opts.timers?.setTimeout || setTimeout,
+    clearTimeout: opts.timers?.clearTimeout || clearTimeout,
   };
   vm.createContext(sandbox);
   vm.runInContext(contentSource(), sandbox, { filename: CONTENT_FILE });
-  return { listener, calls, sandbox, documentListeners };
+  return { listener, storageListener, calls, sandbox, documentListeners };
 }
 
 // Exercise the original mouse/trigger handlers with independently controlled
 // responses. The existing page fixtures and all of their defaults stay intact.
-async function loadSelectionContent() {
+async function loadSelectionContent({ autoTranslate = false, timers } = {}) {
   const ui = [];
   const pending = [];
   let selection = null;
   const loaded = loadContent({
-    sync: { workMode: "selection", autoTranslate: false },
+    sync: { workMode: "selection", autoTranslate },
+    timers,
     getSelection: () => selection,
     body: { append: (...elements) => ui.push(...elements) },
     createElement: () => {
@@ -162,20 +164,25 @@ async function loadSelectionContent() {
   // Let the original storage.sync initialization enable selection mode.
   await Promise.resolve();
 
+  function select(text) {
+    selection = {
+      toString: () => text,
+      isCollapsed: false,
+      getRangeAt: () => ({
+        getBoundingClientRect: () => ({ left: 20, top: 20, right: 100, bottom: 40 }),
+      }),
+    };
+    const event = { target: { closest: () => null } };
+    loaded.documentListeners.get("mousedown")(event);
+    loaded.documentListeners.get("mouseup")(event);
+  }
+
   return {
     ...loaded,
+    select,
     get bubble() { return ui[1]; },
     async request(text) {
-      selection = {
-        toString: () => text,
-        isCollapsed: false,
-        getRangeAt: () => ({
-          getBoundingClientRect: () => ({ left: 20, top: 20, right: 100, bottom: 40 }),
-        }),
-      };
-      const event = { target: { closest: () => null } };
-      loaded.documentListeners.get("mousedown")(event);
-      loaded.documentListeners.get("mouseup")(event);
+      select(text);
       // The original mouseup handler reads the selection on its next turn.
       await new Promise((resolve) => setTimeout(resolve, 0));
       assert.equal(ui.length, 2, "the original selection UI should be created once");
@@ -382,3 +389,47 @@ test("selection: current results and errors display, and a dismissed result stay
   assert.equal(content.bubble.textContent, "翻译失败: current request failed");
   assert.equal(content.bubble.className, "llm-select-bubble error");
 });
+
+function makeSelectionTimers() {
+  const pending = new Map();
+  return {
+    setTimeout(callback, delay) {
+      const timer = Symbol();
+      pending.set(timer, { callback, delay });
+      return timer;
+    },
+    clearTimeout(timer) { pending.delete(timer); },
+    run(delay) {
+      for (const [timer, job] of [...pending]) {
+        if (job.delay !== delay || !pending.delete(timer)) continue;
+        job.callback();
+      }
+    },
+  };
+}
+
+test("selection: automatic translation runs after the delay in selection mode", async () => {
+  const timers = makeSelectionTimers();
+  const content = await loadSelectionContent({ autoTranslate: true, timers });
+  content.select("Selected text");
+  timers.run(0);
+  assert.equal(content.calls.batches.length, 0);
+  timers.run(1000);
+  assert.deepEqual(Array.from(content.calls.batches[0]), ["Selected text"]);
+  assert.equal(content.bubble.style.display, "block");
+});
+
+for (const queuedBeforeSwitch of [false, true]) {
+  const phase = queuedBeforeSwitch ? "during the auto delay" : "before deferred mouseup";
+  test("selection: switching to page mode " + phase + " prevents automatic translation", async () => {
+    const timers = makeSelectionTimers();
+    const content = await loadSelectionContent({ autoTranslate: true, timers });
+    content.select("Selected text");
+    if (queuedBeforeSwitch) timers.run(0);
+    content.storageListener({ workMode: { newValue: "page" } }, "sync");
+    timers.run(0);
+    timers.run(1000);
+    assert.equal(content.calls.batches.length, 0);
+    assert.notEqual(content.bubble?.style.display, "block");
+  });
+}
