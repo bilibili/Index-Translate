@@ -511,6 +511,39 @@ def test_mux_video_audio(tmp):
               [s["codec_name"] for s in tracks if s["codec_type"] == "video"] == expected_video)
 
 
+def test_timeline_span_end(tmp):
+    print("[7] timeline: keep pauses after each dub")
+    import soundfile as sf
+
+    from index_dub import timeline
+
+    sr = 24000
+    long_dub = os.path.join(tmp, "long.wav")
+    short_overrun = os.path.join(tmp, "extra-sample.wav")
+    sf.write(long_dub, np.full(2 * sr, 0.25), sr)
+    sf.write(short_overrun, np.full(sr + 1, 0.25), sr)
+    track, _ = timeline.build_track([(0.5, 1.5), (2.0, 3.0)], [long_dub, short_overrun],
+                                    3.5, tmp, sr=sr)
+    end = 3 * sr // 2
+    check("accelerated dub stops at its own end before the next segment",
+          track[end - 1] != 0 and not np.any(track[end:2 * sr]))
+    check("last dub keeps its full slot without spilling into trailing silence",
+          len(track) == int(3.5 * sr) and np.all(track[2 * sr:3 * sr] == 0.25)
+          and not np.any(track[3 * sr:]))
+
+    # At 24 kHz, 0.282 * sr is just below the intended sample index 6768.
+    split = 282 * sr // 1000
+    first = os.path.join(tmp, "first.wav")
+    second = os.path.join(tmp, "second.wav")
+    sf.write(first, np.full(split, 0.25), sr)
+    sf.write(second, np.full(split, -0.25), sr)
+    track, _ = timeline.build_track([(0.0, 0.282), (0.282, 0.564)], [first, second],
+                                    1.0, tmp, sr=sr)
+    check("adjacent millisecond spans keep every sample",
+          np.all(track[:split] == 0.25) and np.all(track[split:2 * split] == -0.25)
+          and not np.any(track[2 * split:]))
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix="videodub-verify-") as tmp:
         test_registry_concurrency(tmp)
@@ -520,6 +553,7 @@ def main():
         test_segment_max_dur_guard(tmp)
         test_serve_s2st(tmp)
         test_mux_video_audio(tmp)
+        test_timeline_span_end(tmp)
     print(f"\n{CHECKS[0] - len(FAILURES)}/{CHECKS[0]} checks passed")
     if FAILURES:
         print("FAILED: " + "; ".join(FAILURES))
