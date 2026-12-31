@@ -89,6 +89,17 @@ class Upstream(http.server.BaseHTTPRequestHandler):
             pass
 
 
+class CompletionTests(unittest.TestCase):
+    def test_stream_accepts_data_without_a_space(self):
+        compact = b'data:{"choices":[{"delta":{"content":"!"}}]}\r\n\r\n'
+        stream = io.BytesIO(FRAME + compact + b"data:[DONE]\r\n\r\n" + FRAME)
+        output = io.StringIO()
+        with mock.patch.object(urllib.request, "urlopen", return_value=stream), \
+                contextlib.redirect_stdout(output):
+            call_api.call_completion("http://localhost/v1", "model", "hello", stream=True)
+        self.assertEqual(output.getvalue(), "你好!\n")
+
+
 class ProxyTests(unittest.TestCase):
     @contextlib.contextmanager
     def proxy(self, case, fail=None):
