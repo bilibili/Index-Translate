@@ -156,14 +156,16 @@ def main():
     }
     args.output_dir.mkdir(parents=True, exist_ok=False)
     write_jsonl(args.output_dir / 'cases.jsonl', rows)
-    (args.output_dir / 'summary.json').write_text(json.dumps(summary, ensure_ascii=False, indent=2) + '\n')
+    (args.output_dir / 'summary.json').write_text(
+        json.dumps(summary, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     manifest = {name: sha_file(args.output_dir / name) for name in ('cases.jsonl', 'summary.json')}
-    (args.output_dir / 'artifact-manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
+    (args.output_dir / 'artifact-manifest.json').write_text(
+        json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
     (args.output_dir / 'COMPLETED.json').write_text(json.dumps({
         'status': 'completed', 'scope': 'document-chrf2-sidecar-only',
         'artifact_manifest_sha256': sha_file(args.output_dir / 'artifact-manifest.json'),
         'aggregate': summary['aggregate'],
-    }, indent=2) + '\n')
+    }, indent=2) + '\n', encoding='utf-8')
     print(json.dumps(summary['aggregate']))
 
 
