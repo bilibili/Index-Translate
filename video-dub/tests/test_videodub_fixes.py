@@ -141,9 +141,9 @@ def _patch_app_pipeline(app_mod, seen):
                 raise RuntimeError("simulated 422")
             return {"zh": "原文2", "text": "译文2", "_wav_bytes": b"RIFF-fake"}
 
-    def fake_build_track(spans, dub_wavs, total_dur, workdir, sr=24000, max_stretch=1.5):
+    def fake_write_track(path, spans, dub_wavs, total_dur, workdir, sr=24000, max_stretch=1.5):
         seen["dub_wavs"] = list(dub_wavs)
-        return np.zeros(int(total_dur * sr), dtype=np.float32), sr
+        open(path, "wb").close()
 
     def fake_mux(video, audio, out):
         open(out, "wb").close()
@@ -155,7 +155,7 @@ def _patch_app_pipeline(app_mod, seen):
     segment.segment_audio = lambda wav, backend="auto", max_dur=9.5: [
         (0.0, 1.0), (1.0, 2.0), (2.0, 3.0), (3.0, 4.0)]
     s2st.S2STClient = FakeClient
-    timeline.build_track = fake_build_track
+    timeline.write_track = fake_write_track
 
 
 def test_app_pipeline(tmp):
@@ -165,7 +165,7 @@ def test_app_pipeline(tmp):
 
     orig = (media.extract_audio, media.extract_segment, media.probe_duration,
             media.mux_video_audio, segment.segment_audio, s2st.S2STClient,
-            timeline.build_track, app_mod.DEMO_DIR, app_mod.UPLOAD_DIR,
+            timeline.write_track, app_mod.DEMO_DIR, app_mod.UPLOAD_DIR,
             app_mod.RESULT_DIR)
     demo_dir = os.path.join(tmp, "demo")
     results = os.path.join(demo_dir, "results")
@@ -221,7 +221,7 @@ def test_app_pipeline(tmp):
     finally:
         (media.extract_audio, media.extract_segment, media.probe_duration,
          media.mux_video_audio, segment.segment_audio, s2st.S2STClient,
-         timeline.build_track, app_mod.DEMO_DIR, app_mod.UPLOAD_DIR,
+         timeline.write_track, app_mod.DEMO_DIR, app_mod.UPLOAD_DIR,
          app_mod.RESULT_DIR) = orig
 
 
@@ -232,7 +232,7 @@ def test_app_failure_cleanup(tmp):
 
     orig = (media.extract_audio, media.extract_segment, media.probe_duration,
             media.mux_video_audio, segment.segment_audio, s2st.S2STClient,
-            timeline.build_track)
+            timeline.write_track)
     try:
         for stage in ("extract", "assemble"):
             _patch_app_pipeline(app_mod, {})
@@ -251,7 +251,7 @@ def test_app_failure_cleanup(tmp):
             else:
                 def fail_assemble(*args, **kwargs):
                     raise RuntimeError("simulated assembly failure")
-                timeline.build_track = fail_assemble
+                timeline.write_track = fail_assemble
             job = {"id": f"failed-{stage}", "filename": "sample.mp4", "lang": "en",
                    "separate": False, "workers": 2, "s2st_url": "http://127.0.0.1:1",
                    "upload": "stub.mp4", "workdir": workdir, "status": "running",
@@ -264,7 +264,7 @@ def test_app_failure_cleanup(tmp):
     finally:
         (media.extract_audio, media.extract_segment, media.probe_duration,
          media.mux_video_audio, segment.segment_audio, s2st.S2STClient,
-         timeline.build_track) = orig
+         timeline.write_track) = orig
 
 
 def test_dub_video_tempdir_and_cli(tmp):
@@ -273,7 +273,7 @@ def test_dub_video_tempdir_and_cli(tmp):
     from index_dub import media, segment, s2st, timeline
 
     orig = (media.extract_audio, media.probe_duration, media.mux_video_audio,
-            segment.segment_audio, s2st.S2STClient, timeline.build_track,
+            segment.segment_audio, s2st.S2STClient, timeline.write_track,
             dub_video.tempfile)
     tmpdirs = []
 
@@ -309,8 +309,7 @@ def test_dub_video_tempdir_and_cli(tmp):
                 return {"zh": "源", "text": "译", "_wav_bytes": b"RIFF-fake"}
 
         s2st.S2STClient = FakeClient
-        timeline.build_track = lambda spans, wavs, dur, wd, sr=24000, max_stretch=1.5: (
-            np.zeros(int(dur * sr), dtype=np.float32), sr)
+        timeline.write_track = lambda path, *args, **kwargs: open(path, "wb").close()
         dub_video.tempfile = FakeTmp
         inp = os.path.join(tmp, "in.mp4")
         open(inp, "wb").close()
@@ -350,10 +349,10 @@ def test_dub_video_tempdir_and_cli(tmp):
         check("early exit still cleaned the temp dir",
               exited and not os.path.exists(tmpdirs[-1]), tmpdirs[-1])
 
-        # crash mid-pipeline: build_track blows up after the temp dir was filled
+        # crash mid-pipeline: write_track blows up after the temp dir was filled
         segment.segment_audio = lambda wav, backend="auto", max_dur=9.5: [(0.0, 1.0)]
-        good_build = timeline.build_track
-        timeline.build_track = lambda *a, **kw: (_ for _ in ()).throw(RuntimeError("boom"))
+        good_write = timeline.write_track
+        timeline.write_track = lambda *a, **kw: (_ for _ in ()).throw(RuntimeError("boom"))
         try:
             with contextlib.redirect_stdout(io.StringIO()), \
                     contextlib.redirect_stderr(io.StringIO()):
@@ -363,7 +362,7 @@ def test_dub_video_tempdir_and_cli(tmp):
         except RuntimeError:
             crashed = True
         finally:
-            timeline.build_track = good_build
+            timeline.write_track = good_write
         check("crash still cleaned the temp dir",
               crashed and not os.path.exists(tmpdirs[-1]), tmpdirs[-1])
 
@@ -375,7 +374,7 @@ def test_dub_video_tempdir_and_cli(tmp):
               cli.stderr.strip()[-120:])
     finally:
         (media.extract_audio, media.probe_duration, media.mux_video_audio,
-         segment.segment_audio, s2st.S2STClient, timeline.build_track,
+         segment.segment_audio, s2st.S2STClient, timeline.write_track,
          dub_video.tempfile) = orig
 
 
