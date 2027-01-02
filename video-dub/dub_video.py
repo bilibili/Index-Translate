@@ -17,8 +17,6 @@ import shutil
 import sys
 import tempfile
 
-import soundfile as sf
-
 from index_dub import media, segment, separate, s2st, subtitles, timeline
 
 
@@ -170,10 +168,10 @@ def main():
 
         # 5. timeline assembly
         print("[5/6] assembling dubbed timeline ...")
-        track, sr = timeline.build_track(spans, dub_wavs, total_dur, tmp,
-                                         sr=24000, max_stretch=args.max_stretch)
+        sr = 24000
         dub_track = os.path.join(tmp, "dub_track.wav")
-        sf.write(dub_track, track, sr, subtype="PCM_16")
+        timeline.write_track(dub_track, spans, dub_wavs, total_dur, tmp,
+                             sr=sr, max_stretch=args.max_stretch)
         if instr_wav:
             mixed = os.path.join(tmp, "final_track.wav")
             media.mix_audio(instr_wav, dub_track, mixed, base_vol=0.9, over_vol=1.0, sr=sr)
